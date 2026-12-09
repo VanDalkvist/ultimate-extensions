@@ -47,7 +47,8 @@ export function VpnPanel(props: { vpn: VpnReader; close: () => void }) {
         </div>
       </header>
       <div class="min-h-0 flex-auto space-y-2 overflow-y-auto overscroll-contain px-3 pb-3" data-vpn-scroll>
-      <SettingsAccess version={props.vpn.status.data()?.version} />
+        <SettingsAccess version={props.vpn.status.data()?.version} />
+        <Show when={props.vpn.failure()}>{message => <p class="shrink-0 leading-relaxed text-warning" role="alert">{message()}</p>}</Show>
         <Show when={props.vpn.problem()}><div class="space-y-2 rounded-md bg-muted p-3"><p role="alert">{props.vpn.problem()}</p><Button onClick={() => props.vpn.refresh()} size="sm" variant="outline">Повторить запрос VPN</Button></div></Show>
         <Show when={!props.vpn.status.data() && !props.vpn.status.error()}><p aria-busy="true" class="flex items-center gap-2 py-6 text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" />Читаю состояние Mihomo…</p></Show>
         <Show when={props.vpn.ready()}>
@@ -87,7 +88,6 @@ export function VpnPanel(props: { vpn: VpnReader; close: () => void }) {
           <summary class="cursor-pointer">О маршрутизации и защите</summary>
           <p class="pt-1">Общий VPN и AI Gate управляются отдельно. AI Gate использует узлы подписок и исключает DIRECT и статические прокси. Блокировка совпавших доменов зависит от работающего Mihomo в режиме Rule и настроенных групп. Защита при падении Mihomo требует отдельной проверки системного kill switch.</p>
         </details>
-        <Show when={props.vpn.failure()}>{message => <p class="shrink-0 leading-relaxed text-warning" role="alert">{message()}</p>}</Show>
       </div>
     </section>
   )
