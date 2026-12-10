@@ -61,3 +61,7 @@ npm --prefix extensions/vpn run preview
 ```
 The preview uses scripted loopback data and a disposable home, not the real VPN. Stop only its owned process with SIGTERM. Tests use synthetic credentials/names. No personal screenshots, config files or standalone Git history are included.
 The daemon source is a separate repository, not the upstream Mihomo binary or a service installer. The VPN collection and the separate controller wrapper are both MIT-licensed; the upstream Mihomo binary retains its own license and is not bundled.
+
+## Shared VPN control
+
+The extension composes the public `vpn-control` module in its pinned Mihomo dependency. Subscription projection, selector commands and readback are shared with other native clients. Host queueing, settings, Solid UI and installation remain extension-owned. Explicit gate actions prepare the selector before restoring Rule; a partial operation is reported as unconfirmed. Commands require the existing gate configuration; no config migration is invoked automatically. Source integration is a development checkpoint; installed Ultimate SDK typecheck and browser smoke must be performed separately.

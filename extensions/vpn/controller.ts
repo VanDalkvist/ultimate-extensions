@@ -1,7 +1,6 @@
 import { MihomoClient, MihomoError as VpnError } from './dependencies/mihomo-daemon/index.ts'
 import type { Connection, Fetch } from './dependencies/mihomo-daemon/index.ts'
-import { MihomoAdapter } from './adapter.ts'
-import { VpnService } from './service.ts'
+import { MihomoAdapter, VpnService } from './dependencies/mihomo-daemon/modules/vpn-control/index.ts'
 import { commandArg, noArgs, text } from './contracts.ts'
 import type { Context, Snapshot } from './contracts.ts'
 
@@ -30,7 +29,7 @@ export function createController(connection: () => Promise<Connection>, fetcher:
           : { code: 'api' as const, message: 'Не удалось прочитать состояние VPN' }
         return {
           issue, enabled: false, mode: null, activeProxy: null, activeDelay: null,
-          version: null, group: '', providers: [], generalGate: null, aiGate: null, aiNodes: null, aiProxy: null,
+          version: null, group: '', providers: [], generalGate: null, aiGate: null, aiNodes: null, aiProxy: null, tunEnabled: null,
         }
       }
     },

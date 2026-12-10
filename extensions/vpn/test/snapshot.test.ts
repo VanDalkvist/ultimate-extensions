@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createController } from '../controller.ts'
-import { fixture, NODE, SECOND } from './fixture.ts'
+import { fixture, NODE, SECOND, SHOP } from './fixture.ts'
 
 test('snapshot reads gate state, provider latency and omits credentials', async t => {
   const f = await fixture(); t.after(() => f.close())
@@ -16,7 +16,7 @@ test('snapshot reads gate state, provider latency and omits credentials', async 
   assert.equal(result.aiGate?.selected, 'AI-NODES')
   assert.equal(result.aiProxy, NODE)
   assert.equal(result.aiNodes?.options.includes('shopproxy'), false)
-  assert.deepEqual(result.providers.map(p => p.nodes.map(n => n.name)), [[NODE], [SECOND]])
+  assert.deepEqual(result.providers.map(p => p.nodes.map(n => n.name)), [[NODE], [SECOND], [SHOP]])
   assert.equal(result.providers[1]!.nodes[0]!.delay, null)
   assert.ok(f.state.calls.every(c => c.method === 'GET'))
   assert.ok(!JSON.stringify(result).includes('not-exported'))
@@ -29,7 +29,7 @@ test('direct legacy mode keeps gate state visible', async t => {
   const result = await app.snapshot(null, { signal: new AbortController().signal })
   assert.equal(result.issue, null)
   assert.equal(result.enabled, false)
-  assert.equal(result.providers.length, 2)
+  assert.equal(result.providers.length, 3)
 })
 
 test('bad upstream data and offline state are explicit', async t => {

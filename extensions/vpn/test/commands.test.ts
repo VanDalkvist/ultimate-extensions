@@ -10,7 +10,7 @@ test('select from direct restores rule mode and serializes commands', async t =>
   const selected = await app.select({ node: SECOND }, ctx())
   assert.equal(selected.activeProxy, SECOND); assert.equal(selected.mode, 'rule')
   assert.deepEqual(f.state.calls.filter(c => c.method !== 'GET').map(c => [c.method,c.path,c.body]), [
-    ['PATCH','/configs',{mode:'rule'}], ['PUT','/proxies/PROXY',{name: SECOND}], ['PUT','/proxies/AI-NODES',{name: SECOND}],
+    ['PUT','/proxies/PROXY',{name: SECOND}], ['PUT','/proxies/AI-NODES',{name: SECOND}], ['PATCH','/configs',{mode:'rule'}],
   ])
   await app.power({enabled:false},ctx())
   assert.equal(f.state.mode, 'rule'); assert.equal(f.state.general, 'DIRECT')
@@ -53,7 +53,7 @@ test('partially failed select reports the changed server honestly', async t => {
   const app = createController(async () => ({ baseUrl:f.url, secret:'', group:'PROXY' }), fetch)
   await assert.rejects(app.select({node:SECOND},ctx()))
   assert.equal(f.state.selected, NODE)
-  assert.equal(f.state.mode, 'rule')
+  assert.equal(f.state.mode, 'direct')
 })
 
 test('global mode is normalized to rule when a gate is toggled', async t => {
@@ -83,9 +83,7 @@ test('gate toggles restore Rule mode even when the selector already says PROXY',
     f.state.calls.filter(c => c.method !== 'GET').map(c => [c.method, c.path, c.body]),
     [
       ['PATCH', '/configs', { mode: 'rule' }],
-      ['PUT', '/proxies/GENERAL-GATE', { name: 'PROXY' }],
       ['PATCH', '/configs', { mode: 'rule' }],
-      ['PUT', '/proxies/AI-GATE', { name: 'AI-NODES' }],
     ],
   )
 })
