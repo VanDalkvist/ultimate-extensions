@@ -2,7 +2,6 @@
 import { createSignal, onSettled } from 'solid-js'
 import { ROOT, actionRef, api, errorMessage, keepLast, useAction } from '@/sdk/solid'
 import type { Snapshot } from './contracts.ts'
-import { aiRouteActive, gateRouteActive } from './presentation.ts'
 
 export const SnapshotAction = actionRef<null, Snapshot>('vpn', 'snapshot')
 const SelectAction = actionRef<{ node: string }, Snapshot>('vpn', 'select')
@@ -29,6 +28,7 @@ export function useVpn(open: () => boolean) {
   })
   const problem = () => status.error() ? 'Не удалось обновить VPN; данные могут устареть' : status.data()?.issue?.message
   const ready = () => !!status.data() && !problem()
+  const controlsReady = () => ready() && status.data()?.controlsReady === true
   async function run(operation: () => Promise<unknown>) {
     if (busy()) return
     setBusy(true); setFailure(undefined)
@@ -39,13 +39,14 @@ export function useVpn(open: () => boolean) {
     } finally { setBusy(false) }
   }
   return {
-    status, busy, failure, problem, ready,
+    status, busy, failure, problem, ready, controlsReady,
     select: (node: string) => run(async () => {
+      if (!controlsReady()) return
       await api.action(SelectAction, { node }, { conversationId: ROOT })
       setProbed({})
     }),
-    power: () => run(() => api.action(PowerAction, { enabled: !gateRouteActive(status.data()?.mode, status.data()?.generalGate?.selected, 'PROXY') }, { conversationId: ROOT })),
-    aiPower: () => run(() => api.action(AiPowerAction, { enabled: !aiRouteActive(status.data()?.mode, status.data()?.aiGate?.selected, status.data()?.aiNodes?.selected, status.data()?.aiNodes?.options) }, { conversationId: ROOT })),
+    power: () => run(async () => { if (controlsReady()) await api.action(PowerAction, { enabled: !status.data()?.enabled }, { conversationId: ROOT }) }),
+    aiPower: () => run(async () => { if (controlsReady()) await api.action(AiPowerAction, { enabled: !status.data()?.aiEnabled }, { conversationId: ROOT }) }),
     probe: () => run(async () => setProbed(await api.action(ProbeAction, null, { conversationId: ROOT }))),
     refresh: () => run(() => status.refetch()),
     nodeDelay: (name: string, history: number | null) => Object.hasOwn(probed(), name) ? probed()[name] ?? null : history,

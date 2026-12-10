@@ -6,7 +6,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { cn } from '@/sdk/solid'
 import type { VpnReader } from './readers.solid.tsx'
 import { SettingsAccess } from './settings.solid.tsx'
-import { aiRouteActive, gateRouteActive, modeLabel } from './presentation.ts'
+import { modeLabel } from './presentation.ts'
 
 export function VpnPanel(props: { vpn: VpnReader; close: () => void }) {
   const [chosen, setChosen] = createSignal<string | null>(null)
@@ -18,11 +18,12 @@ export function VpnPanel(props: { vpn: VpnReader; close: () => void }) {
     providers()[0],
   )
   const blocked = () => !props.vpn.ready() || props.vpn.busy()
+  const mutationsBlocked = () => blocked() || !props.vpn.controlsReady()
   const statusLabel = () => modeLabel(props.vpn.ready() ? props.vpn.status.data()?.mode : null)
   const currentMode = () => props.vpn.status.data()?.mode
   const rulesActive = () => currentMode() === 'rule'
-  const generalOn = () => gateRouteActive(currentMode(), props.vpn.status.data()?.generalGate?.selected, 'PROXY')
-  const aiOn = () => aiRouteActive(currentMode(), props.vpn.status.data()?.aiGate?.selected, props.vpn.status.data()?.aiNodes?.selected, props.vpn.status.data()?.aiNodes?.options)
+  const generalOn = () => props.vpn.status.data()?.enabled === true
+  const aiOn = () => props.vpn.status.data()?.aiEnabled === true
   const generalGate = () => props.vpn.status.data()?.generalGate
   const aiGate = () => props.vpn.status.data()?.aiGate
   const aiNodes = () => props.vpn.status.data()?.aiNodes
@@ -52,6 +53,7 @@ export function VpnPanel(props: { vpn: VpnReader; close: () => void }) {
         <Show when={props.vpn.problem()}><div class="space-y-2 rounded-md bg-muted p-3"><p role="alert">{props.vpn.problem()}</p><Button onClick={() => props.vpn.refresh()} size="sm" variant="outline">Повторить запрос VPN</Button></div></Show>
         <Show when={!props.vpn.status.data() && !props.vpn.status.error()}><p aria-busy="true" class="flex items-center gap-2 py-6 text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" />Читаю состояние Mihomo…</p></Show>
         <Show when={props.vpn.ready()}>
+          <Show when={!props.vpn.controlsReady()}><p role="alert" class="text-warning">Проверьте конфигурацию групп маршрутизации Mihomo. Управление недоступно.</p></Show>
           <Show when={!rulesActive()}>
             <p class="rounded-md bg-muted p-2.5 text-[11px] text-warning" role="alert">
               Глобальный режим Mihomo: {currentMode()}. Правила маршрутизации сейчас обходятся. Переключение восстановит режим Rule.
@@ -60,11 +62,11 @@ export function VpnPanel(props: { vpn: VpnReader; close: () => void }) {
           <div class="space-y-1">
             <div class="flex min-w-0 items-center justify-between gap-2">
               <span class="flex min-w-0 items-center gap-1.5 font-medium"><Shield class="size-3.5 shrink-0" />Весь интернет</span>
-              <Button class="h-7 shrink-0 gap-1.5 px-2 text-xs" disabled={blocked() || !generalGate()} onClick={() => props.vpn.power()} size={null} title={generalGate() ? 'Обычный интернет-трафик' : 'GENERAL-GATE не настроен'} variant={generalOn() ? 'default' : 'outline'}><Power class="size-3.5" />{!generalGate() ? 'Не настроено' : generalOn() ? 'Через VPN' : rulesActive() ? 'Напрямую' : 'Включить VPN'}</Button>
+              <Button class="h-7 shrink-0 gap-1.5 px-2 text-xs" disabled={mutationsBlocked() || !generalGate()} onClick={() => props.vpn.power()} size={null} title={generalGate() ? 'Обычный интернет-трафик' : 'GENERAL-GATE не настроен'} variant={generalOn() ? 'default' : 'outline'}><Power class="size-3.5" />{!generalGate() ? 'Не настроено' : generalOn() ? 'Через VPN' : rulesActive() ? 'Напрямую' : 'Включить VPN'}</Button>
             </div>
             <div class="flex min-w-0 items-center justify-between gap-2">
               <span class="flex min-w-0 items-center gap-1.5 font-medium"><Bot class="size-3.5 shrink-0" />Нейросети</span>
-              <Button class="h-7 shrink-0 gap-1.5 px-2 text-xs" disabled={blocked() || !aiGate() || (!aiOn() && !aiNodeReady())} onClick={() => props.vpn.aiPower()} size={null} title={aiNodeIssue() ?? props.vpn.status.data()?.aiProxy ?? 'AI Gate'} variant={aiOn() ? 'default' : 'outline'}><Power class="size-3.5" />{!aiGate() ? 'Не настроено' : aiOn() ? 'Через VPN' : !rulesActive() ? 'Восстановить Rule' : aiGate()?.selected === 'REJECT' ? 'Заблокированы' : !aiNodeReady() ? 'Нет AI-узла' : 'Включить VPN'}</Button>
+              <Button class="h-7 shrink-0 gap-1.5 px-2 text-xs" disabled={mutationsBlocked() || !aiGate() || (!aiOn() && !aiNodeReady())} onClick={() => props.vpn.aiPower()} size={null} title={aiNodeIssue() ?? props.vpn.status.data()?.aiProxy ?? 'AI Gate'} variant={aiOn() ? 'default' : 'outline'}><Power class="size-3.5" />{!aiGate() ? 'Не настроено' : aiOn() ? 'Через VPN' : !rulesActive() ? 'Восстановить Rule' : aiGate()?.selected === 'REJECT' ? 'Заблокированы' : !aiNodeReady() ? 'Нет AI-узла' : 'Включить VPN'}</Button>
             </div>
             <Show when={aiNodeIssue()}>{message => <p class="text-[11px] text-warning" role="status">{message()}</p>}</Show>
             <Show when={aiNodeReady() && props.vpn.status.data()?.aiProxy !== active()}><p class="truncate text-[11px] text-muted-foreground" title={props.vpn.status.data()?.aiProxy ?? ''}>AI: {props.vpn.status.data()?.aiProxy}</p></Show>
@@ -76,7 +78,7 @@ export function VpnPanel(props: { vpn: VpnReader; close: () => void }) {
             </SegmentedControl>
             <div aria-label="Серверы VPN" class="space-y-1">
               <For each={provider()?.nodes ?? []} keyed={n => n.name}>{n => (
-                <Button aria-label={`Выбрать сервер ${n().name}`} aria-pressed={active() === n().name ? 'true' : 'false'} class={cn('h-auto min-h-9 w-full justify-start gap-2 rounded-md px-2 py-2 text-left text-xs font-normal whitespace-normal hover:shadow-xs', active() === n().name && 'bg-muted')} disabled={blocked()} onClick={() => props.vpn.select(n().name)} size={null} variant="ghost">
+                <Button aria-label={`Выбрать сервер ${n().name}`} aria-pressed={active() === n().name ? 'true' : 'false'} class={cn('h-auto min-h-9 w-full justify-start gap-2 rounded-md px-2 py-2 text-left text-xs font-normal whitespace-normal hover:shadow-xs', active() === n().name && 'bg-muted')} disabled={mutationsBlocked()} onClick={() => props.vpn.select(n().name)} size={null} variant="ghost">
                   <span class="w-3.5 shrink-0"><Show when={active() === n().name}><Check class="size-3.5" /></Show></span><span class="min-w-0 flex-1 break-words">{n().name}</span><span class="shrink-0 font-mono text-[11px] text-muted-foreground">{props.vpn.nodeDelay(n().name, n().delay) === null ? '—' : `${props.vpn.nodeDelay(n().name, n().delay)} ms`}</span>
                 </Button>
               )}</For>
